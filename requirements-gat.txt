@@ -1,0 +1,4 @@
+# Extra packages for the GAT work (install after requirements.txt)
+matplotlib      # only for: python -m p2p.graph_demo --plot
+torch
+torch_geometric
