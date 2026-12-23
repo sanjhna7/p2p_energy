@@ -1,0 +1,2 @@
+step,parent,node,loop_ohm,cable,net_kw,ref_V,ref_A,ref_W
+guide_appendix_48V,GRID,B,0.115,branch,-3,39.199,76.53,673.6

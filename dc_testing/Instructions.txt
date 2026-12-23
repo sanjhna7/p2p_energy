@@ -1,0 +1,77 @@
+DC network tester | Python 3.10+
+Keep pdf_parameters.csv beside dc_test.py, including in project mode.
+For the examples, put both input CSVs there too. Open PowerShell there.
+Edit pdf_parameters.csv to change electrical settings. Keep the header.
+Add one row per new case with a unique ID such as 6. Enter 95% as 0.95.
+Save as comma-separated UTF-8 CSV. Notes are optional. Every run with
+--csv or --project reads the saved file. The --check examples stay fixed.
+
+1. Run the independent arithmetic checks first
+   python dc_test.py --check
+   Compares the sweep with the exact high-voltage quadratic solution for
+   the guide's 3 kW load and a zero load at both voltages. Also checks
+   rejection above maximum power. Uses unrounded equations, no converters.
+   A failure stops the command. No Simscape measurements are included.
+
+2. Test a new dataset
+   input.csv contains the guide appendix's 380 V example and its rounded
+   reference values. Run this supplied file using:
+   python dc_test.py --csv input.csv --case 4 --bus-side
+   The second appendix example is in input_48V.csv. Run using:
+   python dc_test.py --csv input_48V.csv --case 1 --bus-side
+   The 48 V example deliberately falls outside preset 1 limits. The numerical
+   comparison and limit violations are separate results. These references
+   are hand calculations from the guide, not measured Simscape results.
+   To test all presets with your own network data, leave ref_V/ref_A/ref_W
+   blank and omit --case. The script rejects references with multiple presets.
+   Use branch or trunk in the cable column to apply the preset current
+   limits. An explicit numeric cable limit overrides them for that line.
+
+   Each step is a complete tree with one fixed voltage source named GRID.
+   Repeat all lines for every step. Keep the CSV header.
+   step        unique time or case label shared by rows in one snapshot
+   parent      GRID or the upstream node name
+   node        unique downstream node name within that step
+   loop_ohm    total round-trip resistance in ohms, already including return
+   cable       branch, trunk, or a numeric current limit in amps
+   net_kw      positive export, negative draw, 0 idle house, blank junction
+   ref_V       optional measured voltage at node
+   ref_A       optional measured line current, positive parent to node
+   ref_W       optional measured loss for this line only
+   For readings measured at the feeder side use --bus-side to avoid counting
+   losses twice. Signed power in kW = measured volts x signed amps / 1000.
+   Use --case with the matching preset when adding any reference readings.
+   Match source voltage, line resistance, topology and operating point.
+   Only supplied readings are compared. Absolute tolerance is the larger
+   of 0.1% of reference magnitude and 0.000001 in the respective unit.
+   The loss tolerance is a tester choice. For a zero reference use the
+   actual value as the signed difference, since % is undefined.
+
+3. Use your repository (optional)
+   Activate the existing project environment. Put dc_test.py at the root
+   alongside config and p2p. From that directory run
+   python dc_test.py --project .
+   For just one preset append --case 4
+   Requires phase_1_cleaned compatible code and local processed data.
+   Reads config/p2p.yaml using p2p.config.load_config and the scenario loader.
+   All cases use the same configured house count, date and duration.
+   Preset 5 does not switch to 55 houses automatically. The voltage settings
+   are separate from the battery's nominal voltage. Project mode assumes
+   loop resistance = 2 x r1_ohm and treats lines ending at houses as branches
+   and other lines as trunks. These are experimental approximations.
+
+4. Interpret the dated results folder
+   summary.csv gives one row per step and preset. Positive grid power is
+   import. lines.csv gives individual voltages, signed currents and losses.
+   Check status and reference_check separately. A limit breach does not
+   invalidate a numerical match. No curtailment is applied. House rating
+   uses the larger absolute power on either converter side when known.
+   DID NOT CONVERGE means no usable result. Check inputs and load levels.
+   A failed run may leave partial files. Use only completed runs.
+
+The five original rows in pdf_parameters.csv follow page 2
+of Jithin's PDF. They do not reproduce the guide's five Simscape experiments.
+This steady-state model cannot directly simulate multiple voltage sources,
+disconnected islands or switching dynamics. Grid converter efficiency was
+unspecified, so losses stop at the DC grid connection. Ratings and cable
+limits are provisional. Use for simulation, not hardware certification.

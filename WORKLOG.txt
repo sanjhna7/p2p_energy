@@ -1,0 +1,28 @@
+﻿23 Dec 2026 | dc-network-testing | base 1f98ddc
+Guide: Network_Layer_Person1_Guide.pdf, 18 December, SHA256 C4EC761B14AAE44044A3F2B97D05667A41744669E252C6456F00250D19AE518E.
+Scope: comparison only. Full data under results/dc_testing/review01. No changes to production.
+
+Appendix first. Predicted using 0.115 ohm loop, 3000 W, high quadratic root.
+Bus  Quantity  Guide    Repository   Independent
+380  V         379.090  379.089926   379.089926
+380  A         7.914    7.913690     7.913690
+380  W         7.20     7.202046     7.202046
+48   V         39.199   39.198684    39.198684
+48   A         76.53    76.533180    76.533181
+48   W         673.6    673.592684   673.592701
+All match the unrounded formula to four significant figures. Differences in hand_calculations.csv.
+Initial integer 380 produced 379 V from integer NumPy storage. Switched fixture to 380.0 as configured. Production issue still open.
+Fixed zero-load fixture expectation to source voltage, zero current and loss. Both rejected 101% of maximum power.
+Added synthetic chain prediction 47.77/47.655 V, 2/1 A, 0.575 W. Analytic test passed.
+Real 10/55 checks predict common voltages from nodal Newton. See findings.md for outcomes.
+Case 1 disagreement: 21 annual snapshots recovered with matching iteration settings. See iteration_diagnostics.csv.
+Audit corrected boolean counts to integer interval counts and checked every category against detailed violation rows.
+42 unit tests passed. Direct tester CLI cross-check covered 3360 scenarios. 1075370 node and 1059967 cable rows checked.
+
+Simscape comparison register | expected vs Python | difference
+I-1 Source internal resistance and cable loop | missing measured V and I | pending
+I-2 Supply-A-B chain | synthetic unit test only, no sensor values | pending
+I-3 B 10/5/2 ohm, A 48/60/20 V and disconnect | missing circuit outputs | pending
+I-4 House conversion | missing measured loss split | pending
+I-5 10 houses | 6 Jan 13:00 surplus and 1 Jan 20:00 deficit exported | pending
+Use measured signed V times I at matched boundaries. No Simscape numbers inferred from hand examples.
