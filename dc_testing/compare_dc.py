@@ -110,7 +110,7 @@ def compare(out):
     summary.to_csv(out/'parameter_summary.csv')
     files = [*HERE.glob('*.py'),*HERE.glob('*.csv'),cfg.path,*cfg.processed_dir.glob('*'),*Path('p2p').glob('*.py')]
     meta = dict(commit=subprocess.check_output(['git','rev-parse','HEAD'],text=True).strip(),python=sys.version,
-                numpy=np.__version__,pandas=pd.__version__,sha256={str(x):hashlib.sha256(x.read_bytes()).hexdigest() for x in files})
+                numpy=np.__version__,pandas=pd.__version__,sha256={str(x):hashlib.sha256(x.read_bytes()).hexdigest() for x in files if x.is_file()})
     (out/'run_manifest.json').write_text(json.dumps(meta,indent=2))
 
 if __name__=='__main__':
