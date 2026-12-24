@@ -1,7 +1,5 @@
 import unittest
 
-import numpy as np
-
 try:
     import torch
     import torch_geometric  # noqa: F401
@@ -10,7 +8,7 @@ except ImportError:
     HAVE_TORCH = False
 
 if HAVE_TORCH:
-    from p2p.gat import GATEncoder, HandWrittenGATLayer, adjacency_matrix, column_scale
+    from p2p.gat import GATEncoder, HandWrittenGATLayer, adjacency_matrix
 
 # A tiny network:  0 - 1 - 2   and   1 - 3
 EDGES = torch.tensor([[0, 1, 1, 2, 1, 3], [1, 0, 2, 1, 3, 1]]) if HAVE_TORCH else None
@@ -37,10 +35,6 @@ class GatTest(unittest.TestCase):
         h = enc(torch.randn(4, 6), EDGES, torch.randn(6, 2))
         self.assertEqual(h.shape, (4, 16))
         self.assertEqual(len(enc.layers), 3)
-
-    def test_column_scale(self):
-        a = np.array([[1.0, 0.0], [-4.0, 0.0]])
-        np.testing.assert_allclose(column_scale(a), [4.0, 1.0])   # zero column left alone
 
 
 if __name__ == "__main__":

@@ -54,23 +54,40 @@ class BatteryConfig:
 
 
 @dataclass(frozen=True)
+class NetworkConfig:
+    nominal_voltage_v: Param
+    voltage_min_v: Param
+    voltage_max_v: Param
+    house_converter_kw: Param
+    grid_converter_kw: Param
+    house_efficiency: Param
+    loop_resistance_factor: Param
+    cable_current_limit_a: dict      # cable code -> Param (amps)
+
+
+@dataclass(frozen=True)
 class Config:
     processed_dir: Path
     scenario: ScenarioConfig
     battery: BatteryConfig
+    network: NetworkConfig
     references: dict
     path: Path
 
     def provenance(self):
         """(name, value, source, citation) for every Param, for metadata and docs."""
         rows = []
-        for section in ("scenario", "battery"):
+        for section in ("scenario", "battery", "network"):
             obj = getattr(self, section)
             for f in fields(obj):
                 p = getattr(obj, f.name)
-                if isinstance(p, Param):
-                    cite = self.references[p.ref].citation if p.ref else ""
-                    rows.append((f"{section}.{f.name}", p.value, p.source, cite))
+                named = {f"{section}.{f.name}": p}
+                if isinstance(p, dict):
+                    named = {f"{section}.{f.name}[{k}]": v for k, v in p.items()}
+                for name, param in named.items():
+                    if isinstance(param, Param):
+                        cite = self.references[param.ref].citation if param.ref else ""
+                        rows.append((name, param.value, param.source, cite))
         return rows
 
 
@@ -102,7 +119,12 @@ def _section(cls, data, where, references):
     values = {}
     for f in fields(cls):
         raw = data[f.name]
-        values[f.name] = _param(raw, f"{where}.{f.name}", references) if f.type is Param else raw
+        if f.type is Param:
+            values[f.name] = _param(raw, f"{where}.{f.name}", references)
+        elif f.type is dict:
+            values[f.name] = {k: _param(v, f"{where}.{f.name}[{k}]", references) for k, v in raw.items()}
+        else:
+            values[f.name] = raw
     return cls(**values)
 
 
@@ -111,7 +133,7 @@ def load_config(path=DEFAULT_CONFIG_PATH) -> Config:
     with open(path) as fh:
         raw = yaml.safe_load(fh)
 
-    expected = {"references", "data", "scenario", "battery"}
+    expected = {"references", "data", "scenario", "battery", "network"}
     if set(raw) != expected:
         raise ValueError(f"config sections must be {sorted(expected)}, got {sorted(raw)}")
 
@@ -121,6 +143,7 @@ def load_config(path=DEFAULT_CONFIG_PATH) -> Config:
         processed_dir=processed if processed.is_absolute() else PROJECT_ROOT / processed,
         scenario=_section(ScenarioConfig, raw["scenario"], "scenario", references),
         battery=_section(BatteryConfig, raw["battery"], "battery", references),
+        network=_section(NetworkConfig, raw["network"], "network", references),
         references=references,
         path=path,
     )
@@ -140,3 +163,12 @@ def _check(cfg: Config) -> None:
         raise ValueError("battery: nominal voltage must lie inside the operating range")
     if cfg.scenario.n_houses.value < 1 or cfg.scenario.days.value < 1:
         raise ValueError("scenario: n_houses and days must be >= 1")
+    n = cfg.network
+    if not n.voltage_min_v.value < n.nominal_voltage_v.value < n.voltage_max_v.value:
+        raise ValueError("network: nominal voltage must lie inside the voltage limits")
+    if n.house_converter_kw.value <= 0 or n.grid_converter_kw.value <= 0:
+        raise ValueError("network: converter ratings must be positive")
+    if not 0.0 < n.house_efficiency.value <= 1.0:
+        raise ValueError("network: house_efficiency must lie in (0, 1]")
+    if not n.cable_current_limit_a or any(p.value <= 0 for p in n.cable_current_limit_a.values()):
+        raise ValueError("network: every cable current limit must be positive")

@@ -20,47 +20,15 @@ def plot(sc, g, path="graph.png"):
     import matplotlib.pyplot as plt
 
     x, y = sc.nodes["x"].to_numpy(), sc.nodes["y"].to_numpy()
-
-    # Draw cables
-    for a, b in g.edge_index.T[: g.edge_index.shape[1] // 2]:
-        plt.plot(
-            [x[a], x[b]],
-            [y[a], y[b]],
-            color="lightgrey",
-            zorder=1
-        )
-
-    # Draw nodes using different colours
-    colour = {
-        "house": "tab:blue",
-        "junction": "grey",
-        "substation_lv": "black"
-    }
-
+    for a, b in g.edge_index.T[: g.edge_index.shape[1] // 2]:      # each cable once
+        plt.plot([x[a], x[b]], [y[a], y[b]], color="lightgrey", zorder=1)
+    colour = {"house": "tab:blue", "junction": "grey", "substation_lv": "black"}
     for kind, c in colour.items():
         m = g.node_type == kind
-        plt.scatter(
-            x[m], y[m],
-            c=c,
-            label=kind,
-            zorder=2
-        )
-
-    # Display node ID numbers
-    for i in range(len(sc.nodes)):
-        plt.text(
-            x[i], y[i],
-            str(i),
-            fontsize=6,
-            color="red",
-            zorder=3
-        )
-
+        plt.scatter(x[m], y[m], c=c, label=kind, zorder=2)
     plt.legend()
     plt.axis("off")
     plt.savefig(path, dpi=150, bbox_inches="tight")
-    plt.close()
-
     print(f"saved {path}")
 
 
@@ -74,7 +42,7 @@ def main():
     if args.houses:
         cfg = replace(cfg, scenario=replace(cfg.scenario, n_houses=Param(args.houses, "SCENARIO")))
     sc = load_scenario(cfg)
-    g = build_graph(sc)
+    g = build_graph(sc, cfg.network)
 
     print(f"Nodes: {g.num_nodes}   Cables: {g.edge_index.shape[1] // 2}   Houses: {len(g.house_ids)}")
     print(f"edge_index shape {g.edge_index.shape}  (every cable listed in both directions)")
@@ -86,14 +54,6 @@ def main():
     h = g.house_ids[0]
     print(f"\nFirst house is node {h}; it is directly connected to nodes {neighbour_lists(g)[h]}")
     print(f"Its row of X: {x[h].round(2)}")
-
-    h = g.house_ids[0]
-    neighbours = neighbour_lists(g)[h]
-
-    for n in neighbours:
-        print(f"Neighbour node: {n}")
-        print(f"Node type: {g.node_type[n]}")
-        print(f"Node features: {x[n].round(2)}")
 
     print("\nHow many OTHER houses can one house hear after K GAT layers? (average)")
     for k in (1, 2, 3, 4, 5):

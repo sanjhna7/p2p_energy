@@ -44,6 +44,23 @@ class ConfigTest(unittest.TestCase):
         with self.assertRaises(ValueError):
             load_config(_write(self.raw))
 
+    def test_network_values_come_from_the_team_note(self):
+        n = load_config().network
+        self.assertEqual(n.nominal_voltage_v.value, 380.0)
+        self.assertEqual((n.voltage_min_v.value, n.voltage_max_v.value), (361.0, 399.0))
+        self.assertEqual((n.house_converter_kw.value, n.grid_converter_kw.value), (12.0, 35.0))
+        self.assertEqual(n.cable_current_limit_a["2c_16"].value, 91.0)
+
+    def test_nominal_voltage_outside_limits_is_rejected(self):
+        self.raw["network"]["nominal_voltage_v"]["value"] = 420.0
+        with self.assertRaises(ValueError):
+            load_config(_write(self.raw))
+
+    def test_cable_limit_without_source_is_rejected(self):
+        self.raw["network"]["cable_current_limit_a"]["4c_70"] = 195.0
+        with self.assertRaises(ValueError):
+            load_config(_write(self.raw))
+
 
 if __name__ == "__main__":
     unittest.main()

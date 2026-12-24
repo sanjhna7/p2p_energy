@@ -10,9 +10,8 @@ import numpy as np
 import torch
 
 from p2p.config import Param, load_config
-from p2p.gat import (GATEncoder, HandWrittenGATLayer, adjacency_matrix, column_scale,
-                     feature_scale, to_tensors)
-from p2p.graph import build_graph, neighbour_lists, node_features
+from p2p.gat import GATEncoder, HandWrittenGATLayer, adjacency_matrix, to_tensors
+from p2p.graph import build_graph, column_scale, feature_scale, neighbour_lists, node_features
 from p2p.scenario import load_scenario
 
 
@@ -21,12 +20,12 @@ def main():
     cfg = load_config()
     cfg = replace(cfg, scenario=replace(cfg.scenario, n_houses=Param(55, "SCENARIO")))
     sc = load_scenario(cfg)
-    g = build_graph(sc)
+    g = build_graph(sc, cfg.network)
 
     # Input: the sunniest time step, scaled.
     t = sc.pv_kw.argmax() // sc.pv_kw.shape[1]
     x, edge_index, edge_attr = to_tensors(
-        g, node_features(sc, g, t), feature_scale(sc, g), column_scale(g.edge_attr))
+        g, node_features(sc, g, t), feature_scale(cfg.network), column_scale(g.edge_attr))
     print(f"INPUT   X {tuple(x.shape)}   edge_index {tuple(edge_index.shape)}   edge_attr {tuple(edge_attr.shape)}")
     print(f"        all values between {x.min():.2f} and {x.max():.2f} after scaling")
 

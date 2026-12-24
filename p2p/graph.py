@@ -18,12 +18,13 @@ from dataclasses import dataclass
 
 import numpy as np
 
+from p2p.config import NetworkConfig
 from p2p.scenario import Scenario
 
 # One column of X per name, in this order.
 FEATURE_NAMES = ["pv_kw", "load_kw", "net_kw", "is_house", "is_junction", "is_transformer"]
 # One column of edge_attr per name, in this order.
-EDGE_FEATURE_NAMES = ["length_m", "r1_ohm"]
+EDGE_FEATURE_NAMES = ["length_m", "loop_ohm"]
 
 
 @dataclass(frozen=True)
@@ -37,7 +38,7 @@ class GridGraph:
     node_type: np.ndarray    # (N,) "substation_lv" | "house" | "junction"
 
 
-def build_graph(sc: Scenario) -> GridGraph:
+def build_graph(sc: Scenario, net: NetworkConfig) -> GridGraph:
     """Scenario -> GridGraph. Reads only the feeder part of the scenario."""
 
     # 1. Who is connected to whom.
@@ -47,9 +48,16 @@ def build_graph(sc: Scenario) -> GridGraph:
 
     # 2. Facts about each cable. We give each direction the same facts,
     #    in the same order as edge_index: first all a->b, then all b->a.
+    #      length_m   how long the cable is
+    #      loop_ohm   resistance of the whole loop = 2 x R1 (power goes out AND back)
+    #    Cable current limits are NOT used here: they belong to the safety layer.
     one_way = np.stack(
-        [sc.edges["length_m"].to_numpy(float), sc.edges["r1_ohm"].to_numpy(float)], axis=1
-    )                                              # (E, 2)
+        [
+            sc.edges["length_m"].to_numpy(float),
+            net.loop_resistance_factor.value * sc.edges["r1_ohm"].to_numpy(float),
+        ],
+        axis=1,
+    )                                               # (E, 2)
     edge_attr = np.concatenate([one_way, one_way])  # (2E, 2)
 
     return GridGraph(
@@ -81,6 +89,23 @@ def node_features(sc: Scenario, g: GridGraph, t: int) -> np.ndarray:
     x[:, 4] = g.node_type == "junction"
     x[:, 5] = g.node_type == "substation_lv"
     return x
+
+
+def column_scale(values: np.ndarray) -> np.ndarray:
+    """The number to divide each column by (largest absolute value, never 0)."""
+    s = np.abs(values).max(axis=0)
+    s[s == 0] = 1.0
+    return s
+
+
+def feature_scale(net: NetworkConfig) -> np.ndarray:
+    """Number to divide each column of X by, so all columns lie between -1 and 1.
+
+    Power columns: the house converter rating (12 kW). A house can never move
+    more than this, so scaled power stays inside -1..1. The 0/1 flags stay as they are.
+    """
+    power = {"pv_kw", "load_kw", "net_kw"}
+    return np.array([net.house_converter_kw.value if n in power else 1.0 for n in FEATURE_NAMES])
 
 
 def neighbour_lists(g: GridGraph) -> list:

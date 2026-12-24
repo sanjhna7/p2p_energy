@@ -22,6 +22,11 @@ references:
     url: "https://bydbatterybox.com/uploads/downloads/230318_BYD%20Battery-Box%20Premium%20LVS%20Datasheet_AU%20V2.2-64153555191fb.pdf"
     sha256: "c8af864c2b196c6ccdfb15dbf4b1f16e4adb4f1e689d185639a4d077853b5b9f"
 
+  network_fixation_2026:
+    citation: "Team note \"Network parameter fixation\" (10-house DC simulation), 24 Dec 2026, shared by Gayathri"
+    url: "Network_Parameter_Fixation.pdf (team document, no public URL)"
+    sha256: "709761eb8fe799186d586f106954a8f11b3601475e6562153622ab5dd2e6e651"
+
 data:
   # Output of `python -m data_pipeline.build`.
   processed_dir: "data/processed/mvp_ausgrid_eulv"
@@ -76,3 +81,50 @@ battery:
   initial_soc:
     value: 0.5
     source: SCENARIO
+
+network:
+  # Values from the team note `network_fixation_2026`. They are the team's own
+  # experiment choices (SCENARIO), checked there for the 10-house feeder only.
+  nominal_voltage_v:
+    value: 380.0
+    source: SCENARIO
+    ref: network_fixation_2026
+    note: "Nominal and slack voltage, DC. Note p. 1."
+  voltage_min_v:
+    value: 361.0
+    source: SCENARIO
+    ref: network_fixation_2026
+    note: "Lower node limit, inclusive +-5% band. Note p. 1."
+  voltage_max_v:
+    value: 399.0
+    source: SCENARIO
+    ref: network_fixation_2026
+    note: "Upper node limit, inclusive +-5% band. Note p. 1."
+  house_converter_kw:
+    value: 12.0
+    source: SCENARIO
+    ref: network_fixation_2026
+    note: "Rating per house, either direction. Note pp. 1-2."
+  grid_converter_kw:
+    value: 35.0
+    source: SCENARIO
+    ref: network_fixation_2026
+    note: "Valid for the 10-house feeder only; the note's 55-house run used a placeholder."
+  house_efficiency:
+    value: 0.95
+    source: SCENARIO
+    ref: network_fixation_2026
+    note: "Each way. Export q = 0.95 p, import q = p / 0.95. Note p. 2."
+  loop_resistance_factor:
+    value: 2.0
+    source: SCENARIO
+    ref: network_fixation_2026
+    note: "Loop resistance = factor x summed R1 (equal outgoing and return conductors). Note p. 1."
+  cable_current_limit_a:
+    # Simulation proxies, per the note: the underlying sources (ENWL CP203, Eland
+    # datasheet) were not re-checked by us. An edge uses the smallest limit of its codes.
+    4c_.06:    {value: 175.0, source: SCENARIO, ref: network_fixation_2026, note: "Note p. 3"}
+    4c_.1:     {value: 240.0, source: SCENARIO, ref: network_fixation_2026, note: "Note p. 3"}
+    4c_70:     {value: 195.0, source: SCENARIO, ref: network_fixation_2026, note: "Note p. 3"}
+    2c_16:     {value: 91.0,  source: SCENARIO, ref: network_fixation_2026, note: "Note p. 3"}
+    2c_.0225:  {value: 120.0, source: SCENARIO, ref: network_fixation_2026, note: "Note p. 3"}

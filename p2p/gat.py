@@ -25,31 +25,17 @@ import torch.nn.functional as F
 from torch import nn
 from torch_geometric.nn import GATConv
 
-from p2p.graph import GridGraph, node_features
+from p2p.graph import GridGraph, column_scale, feature_scale  # noqa: F401  (re-exported)
 
 
 # ---------------------------------------------------------------------------
 # 1. Make the numbers friendly for a neural network
 # ---------------------------------------------------------------------------
 # Solar is about 1 (kW) but cable length is about 100 (m). A network learns badly
-# when columns have very different sizes, so we divide each column by its largest
-# absolute value. Every column then lies between -1 and 1.
-
-def column_scale(values: np.ndarray) -> np.ndarray:
-    """The number to divide each column by (largest absolute value, never 0)."""
-    s = np.abs(values).max(axis=0)
-    s[s == 0] = 1.0
-    return s
-
-
-def feature_scale(sc, g: GridGraph, every: int = 48) -> np.ndarray:
-    """Scale for X, taken from many time steps (every 48th step = one per day).
-
-    One fixed scale for ALL time steps, so the same kW always gives the same number.
-    """
-    steps = range(0, sc.pv_kw.shape[0], every)
-    return column_scale(np.concatenate([node_features(sc, g, t) for t in steps]))
-
+# when columns have very different sizes, so every column is divided by a scale
+# until it lies between -1 and 1 (scales: feature_scale and column_scale in graph.py).
+# Power columns use the 12 kW house converter rating from the team note;
+# the cable columns use their own largest value.
 
 def to_tensors(g: GridGraph, x: np.ndarray, x_scale: np.ndarray, e_scale: np.ndarray):
     """numpy -> scaled torch tensors, ready for the encoder."""

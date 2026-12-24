@@ -63,4 +63,12 @@ was confirmed via a secondary source, PowerLogic, "LV Voltage Range and
 Implications", <https://www.powerlogic.com.au/lv-voltage-range-and-implications/>
 (checked 2026-10-14). Cite the standard itself in formal reports.
 
+## Team documents
+
+**[R8] Network parameter fixation, 10-house DC simulation, 24 Dec 2026.**
+Team note shared by Gayathri (`Network_Parameter_Fixation.pdf`, 5 pages),
+SHA-256 `709761eb…e6e651`. Source of the `network` section of
+`config/p2p.yaml`. It cites its own sources (ENWL CP203, Eland datasheet,
+Ollas et al.); we did not re-check those, so the values are filed as SCENARIO.
+
 Full hashes are in `config/p2p.yaml` (R5, R6) and `data/README.md` (R1, R3).
